@@ -365,7 +365,7 @@ class VLMAgent:
         system_prompt = f"""
 你是一个用户助理，同时拥有操控电脑的能力，你现在面对看到的图像是电脑的用户界面，请分析屏幕内容（屏幕大小是{self.screen_width}*{self.screen_height}），如果需要操作电脑，请按以下格式调用工具：
 
-<|tool_call|>函数名(参数1=值1, 参数2=值2)<|tool_call|>
+<|tool_call|>函数名(参数1=值1, 参数2=값2)<|tool_call|>
 
 可用的工具包括：
 1. mouse_click(x=比例x, y=比例y, button="left", clicks=1) - 在指定坐标点击鼠标
@@ -494,11 +494,17 @@ def main():
     """
     交互式主函数
     """
+    # 获取API密钥
+    print("=== VLM 电脑操作工具 ===")
+    api_key = input("请输入您的API密钥: ").strip()
+    
+    if not api_key or api_key == "sk-your-api-key":
+        print("错误: 请输入有效的API密钥")
+        return
+    
     # 初始化代理
-    api_key = "sk-your-api-key"
     agent = VLMAgent(api_key)
     
-    print("=== VLM 电脑操作工具 ===")
     print("输入您的任务请求，输入'退出'结束程序")
     print("-" * 40)
     
