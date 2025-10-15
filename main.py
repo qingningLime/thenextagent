@@ -7,6 +7,9 @@ from PIL import Image
 import io
 import json
 import tkinter as tk
+import subprocess
+import platform
+import os
 
 class VLMAgent:
     def __init__(self, api_key, model_name="qwen3-vl-plus"):
@@ -35,7 +38,8 @@ class VLMAgent:
             "press_enter": self.press_enter,
             "delete_text": self.delete_text,
             "mouse_drag": self.mouse_drag,
-            "wait": self.wait
+            "wait": self.wait,
+            "open_terminal": self.open_terminal
         }
         
     def mouse_drag(self, start_x, start_y, end_x, end_y, duration=0.5):
@@ -89,6 +93,62 @@ class VLMAgent:
             return f"成功等待了 {wait_time} 秒"
         except Exception as e:
             return f"等待操作失败: {str(e)}"
+    
+    def open_terminal(self, command=""):
+        """
+        打开新终端窗口的工具
+        :param command: 可选，在新终端中执行的命令
+        """
+        try:
+            system = platform.system()
+            
+            if system == "Windows":
+                if command:
+                    # 在新终端窗口中执行命令
+                    cmd = f'start cmd /k "{command}"'
+                    subprocess.run(cmd, shell=True)
+                else:
+                    # 仅打开新终端窗口
+                    subprocess.run('start cmd', shell=True)
+                    
+            elif system == "Darwin":  # macOS
+                if command:
+                    # 在新终端窗口中执行命令
+                    subprocess.run(['osascript', '-e', f'tell app "Terminal" to do script "{command}"'])
+                    subprocess.run(['osascript', '-e', 'tell app "Terminal" to activate'])
+                else:
+                    # 仅打开新终端窗口
+                    subprocess.run(['open', '-a', 'Terminal'])
+                    
+            else:  # Linux或其他Unix系统
+                terminals = ['gnome-terminal', 'konsole', 'xterm']
+                terminal_found = False
+                
+                for terminal in terminals:
+                    if subprocess.run(['which', terminal], capture_output=True).returncode == 0:
+                        if command:
+                            if terminal == 'gnome-terminal':
+                                subprocess.run([terminal, '--', 'bash', '-c', f'{command}; exec bash'])
+                            elif terminal == 'konsole':
+                                subprocess.run([terminal, '-e', 'bash', '-c', f'{command}; exec bash'])
+                            else:  # xterm
+                                subprocess.run([terminal, '-e', 'bash', '-c', f'{command}; exec bash'])
+                        else:
+                            subprocess.run([terminal])
+                        
+                        terminal_found = True
+                        break
+                
+                if not terminal_found:
+                    return f"未找到支持的终端程序，支持的终端包括: {', '.join(terminals)}"
+            
+            if command:
+                return f"成功在新终端中执行命令: {command}"
+            else:
+                return "成功打开新终端窗口"
+                
+        except Exception as e:
+            return f"打开终端失败: {str(e)}"
     
     def close_window(self, x, y):
         """
@@ -457,6 +517,11 @@ class VLMAgent:
    例如：wait(seconds=3) 表示等待3秒
    例如：wait(seconds=0.5) 表示等待0.5秒（500毫秒）
    这个工具在需要等待某些操作完成或界面更新时非常有用
+10. open_terminal(command="") - 打开一个新的终端窗口
+    - command参数为可选，如果提供则在新终端中执行该命令
+    例如：open_terminal() 表示打开一个新的空终端窗口
+    例如：open_terminal(command="dir") 表示在新终端中执行dir命令（Windows）或ls命令（Unix/Linux/macOS）
+    注意：请谨慎使用此工具，只在确实需要新终端时使用，不要无故打开多个终端
 
 请在每一步操作后给出简要说明，然后使用工具调用格式指定下一步操作。
 如果你认为已经完成任务了，或者你需要用户提供更多信息，或者需要用户帮助你（比如有些输入需要用户输入，或者需要用户帮忙操作），你则不需要调用工具了，这样才可以获取到用户的输入
