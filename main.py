@@ -33,39 +33,62 @@ class VLMAgent:
             "close_window": self.close_window,
             "press_windows_key": self.press_windows_key,
             "press_enter": self.press_enter,
-            "delete_text": self.delete_text
+            "delete_text": self.delete_text,
+            "mouse_drag": self.mouse_drag,
+            "wait": self.wait
         }
         
-    def delete_text(self, x, y, count=1):
+    def mouse_drag(self, start_x, start_y, end_x, end_y, duration=0.5):
         """
-        删除输入框内文本的功能 - 点击输入框获取焦点，然后删除指定数量的字符
-        :param x: 比例x坐标 (0-1之间的小数)
-        :param y: 比例y坐标 (0-1之间的小数)
-        :param count: 要删除的字符数量，默认为1
+        鼠标拖拽工具 - 从起始坐标拖拽到结束坐标
+        :param start_x: 起始点比例x坐标 (0-1之间的小数)
+        :param start_y: 起始点比例y坐标 (0-1之间的小数)
+        :param end_x: 结束点比例x坐标 (0-1之间的小数)
+        :param end_y: 结束点比例y坐标 (0-1之间的小数)
+        :param duration: 拖拽过程耗时（秒），默认为0.5秒
         """
         try:
-            # 1. 将比例坐标转换为实际屏幕坐标
-            actual_x = int(x * self.screen_width)
-            actual_y = int(y * self.screen_height)
+            # 将比例坐标转换为实际屏幕坐标
+            actual_start_x = int(start_x * self.screen_width)
+            actual_start_y = int(start_y * self.screen_height)
+            actual_end_x = int(end_x * self.screen_width)
+            actual_end_y = int(end_y * self.screen_height)
             
-            print(f"定位到输入框坐标: ({actual_x}, {actual_y}) (比例坐标: {x:.3f}, {y:.3f})")
+            print(f"拖拽起始坐标转换: ({start_x:.3f}, {start_y:.3f}) -> ({actual_start_x}, {actual_start_y})")
+            print(f"拖拽结束坐标转换: ({end_x:.3f}, {end_y:.3f}) -> ({actual_end_x}, {actual_end_y})")
             
-            # 2. 验证坐标范围
-            if not (0 <= actual_x <= self.screen_width and 0 <= actual_y <= self.screen_height):
-                return f"坐标 ({actual_x}, {actual_y}) 超出屏幕范围 (0-{self.screen_width}, 0-{self.screen_height})"
+            # 验证起始坐标范围
+            if not (0 <= actual_start_x <= self.screen_width and 0 <= actual_start_y <= self.screen_height):
+                return f"起始坐标 ({actual_start_x}, {actual_start_y}) 超出屏幕范围 (0-{self.screen_width}, 0-{self.screen_height})"
             
-            # 3. 点击输入框获取焦点
-            pyautogui.click(actual_x, actual_y)
-            time.sleep(0.5)  # 等待点击生效
+            # 验证结束坐标范围
+            if not (0 <= actual_end_x <= self.screen_width and 0 <= actual_end_y <= self.screen_height):
+                return f"结束坐标 ({actual_end_x}, {actual_end_y}) 超出屏幕范围 (0-{self.screen_width}, 0-{self.screen_height})"
             
-            # 4. 删除指定数量的字符
-            for _ in range(int(count)):
-                pyautogui.press('backspace')
-                time.sleep(0.01)  # 每次删除之间稍作停顿
-                
-            return f"成功在坐标 ({actual_x}, {actual_y}) 处删除 {int(count)} 个字符"
+            # 执行拖拽操作
+            pyautogui.moveTo(actual_start_x, actual_start_y)
+            pyautogui.dragTo(actual_end_x, actual_end_y, duration=duration)
+            
+            return f"成功从坐标 ({actual_start_x}, {actual_start_y}) 拖拽到 ({actual_end_x}, {actual_end_y}) (比例坐标: ({start_x:.3f}, {start_y:.3f}) -> ({end_x:.3f}, {end_y:.3f}))"
         except Exception as e:
-            return f"删除文本失败: {str(e)}"
+            return f"拖拽操作失败: {str(e)}"
+    
+    def wait(self, seconds):
+        """
+        等待工具 - 等待指定的秒数
+        :param seconds: 等待时间（秒），可以是整数或小数
+        """
+        try:
+            # 确保等待时间是合理的数值
+            wait_time = float(seconds)
+            if wait_time <= 0:
+                return "等待时间必须是正数"
+            
+            print(f"等待 {wait_time} 秒...")
+            time.sleep(wait_time)
+            return f"成功等待了 {wait_time} 秒"
+        except Exception as e:
+            return f"等待操作失败: {str(e)}"
     
     def close_window(self, x, y):
         """
@@ -113,7 +136,38 @@ class VLMAgent:
             return "成功按下回车键"
         except Exception as e:
             return f"按下回车键失败: {str(e)}"
-    
+
+    def delete_text(self, x, y, count=1):
+        """
+        删除输入框内文本的功能 - 点击输入框获取焦点，然后删除指定数量的字符
+        :param x: 比例x坐标 (0-1之间的小数)
+        :param y: 比例y坐标 (0-1之间的小数)
+        :param count: 要删除的字符数量，默认为1
+        """
+        try:
+            # 1. 将比例坐标转换为实际屏幕坐标
+            actual_x = int(x * self.screen_width)
+            actual_y = int(y * self.screen_height)
+            
+            print(f"定位到输入框坐标: ({actual_x}, {actual_y}) (比例坐标: {x:.3f}, {y:.3f})")
+            
+            # 2. 验证坐标范围
+            if not (0 <= actual_x <= self.screen_width and 0 <= actual_y <= self.screen_height):
+                return f"坐标 ({actual_x}, {actual_y}) 超出屏幕范围 (0-{self.screen_width}, 0-{self.screen_height})"
+            
+            # 3. 点击输入框获取焦点
+            pyautogui.click(actual_x, actual_y)
+            time.sleep(0.5)  # 等待点击生效
+            
+            # 4. 删除指定数量的字符
+            for _ in range(int(count)):
+                pyautogui.press('backspace')
+                time.sleep(0.01)  # 每次删除之间稍作停顿
+                
+            return f"成功在坐标 ({actual_x}, {actual_y}) 处删除 {int(count)} 个字符"
+        except Exception as e:
+            return f"删除文本失败: {str(e)}"
+
     def get_screen_resolution(self):
         """
         获取屏幕分辨率
@@ -394,6 +448,15 @@ class VLMAgent:
    - count参数是要删除的字符数量，默认为1（你在设置的时候请尽可能精确）
    例如：delete_text(x=0.4, y=0.5, count=5) 表示点击坐标(0.4,0.5)处的输入框并删除5个字符
    例如：delete_text(x=0.6, y=0.7) 表示点击坐标(0.6,0.7)处的输入框并删除1个字符
+8. mouse_drag(start_x=起始比例x, start_y=起始比例y, end_x=结束比例x, end_y=结束比例y, duration=0.5) - 从起始坐标拖拽到结束坐标
+   - 从起始点拖拽到结束点，duration参数为拖拽过程耗时（秒），默认为0.5秒
+   例如：mouse_drag(start_x=0.2, start_y=0.3, end_x=0.8, end_y=0.3) 表示从屏幕水平位置20%、垂直位置30%的地方拖拽到水平位置80%、垂直位置30%的地方
+   例如：mouse_drag(start_x=0.5, start_y=0.5, end_x=0.5, end_y=0.2, duration=1.0) 表示从屏幕中心向上拖拽，耗时1秒
+9. wait(seconds=等待秒数) - 等待指定的时间（秒）
+   - seconds参数为等待时间，可以是整数或小数
+   例如：wait(seconds=3) 表示等待3秒
+   例如：wait(seconds=0.5) 表示等待0.5秒（500毫秒）
+   这个工具在需要等待某些操作完成或界面更新时非常有用
 
 请在每一步操作后给出简要说明，然后使用工具调用格式指定下一步操作。
 如果你认为已经完成任务了，或者你需要用户提供更多信息，或者需要用户帮助你（比如有些输入需要用户输入，或者需要用户帮忙操作），你则不需要调用工具了，这样才可以获取到用户的输入
