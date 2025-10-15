@@ -39,7 +39,8 @@ class VLMAgent:
             "delete_text": self.delete_text,
             "mouse_drag": self.mouse_drag,
             "wait": self.wait,
-            "open_terminal": self.open_terminal
+            "open_terminal": self.open_terminal,
+            "press_hotkey": self.press_hotkey
         }
         
     def mouse_drag(self, start_x, start_y, end_x, end_y, duration=0.5):
@@ -149,6 +150,42 @@ class VLMAgent:
                 
         except Exception as e:
             return f"打开终端失败: {str(e)}"
+    
+    def press_hotkey(self, x, y, hotkey):
+        """
+        在指定位置点击后模拟键盘快捷键的工具
+        :param x: 比例x坐标 (0-1之间的小数)
+        :param y: 比例y坐标 (0-1之间的小数)
+        :param hotkey: 快捷键组合，例如 "ctrl+c", "ctrl+v", "alt+f4" 等
+        """
+        try:
+            # 将比例坐标转换为实际屏幕坐标
+            actual_x = int(x * self.screen_width)
+            actual_y = int(y * self.screen_height)
+            
+            print(f"定位到坐标: ({actual_x}, {actual_y}) (比例坐标: {x:.3f}, {y:.3f})")
+            
+            # 验证坐标范围
+            if not (0 <= actual_x <= self.screen_width and 0 <= actual_y <= self.screen_height):
+                return f"坐标 ({actual_x}, {actual_y}) 超出屏幕范围 (0-{self.screen_width}, 0-{self.screen_height})"
+            
+            # 点击指定位置
+            pyautogui.click(actual_x, actual_y)
+            time.sleep(0.5)  # 等待点击生效
+            
+            # 解析快捷键组合
+            keys = hotkey.lower().replace('+', ' ').replace('-', ' ').split()
+            
+            # 执行快捷键
+            if len(keys) == 1:
+                pyautogui.press(keys[0])
+            else:
+                # 使用hotkey方法处理组合键
+                pyautogui.hotkey(*keys)
+            
+            return f"成功在坐标 ({actual_x}, {actual_y}) 处点击并执行快捷键: {hotkey}"
+        except Exception as e:
+            return f"执行快捷键失败: {str(e)}"
     
     def close_window(self, x, y):
         """
@@ -521,8 +558,12 @@ class VLMAgent:
     - command参数为可选，如果提供则在新终端中执行该命令
     例如：open_terminal() 表示打开一个新的空终端窗口
     例如：open_terminal(command="dir") 表示在新终端中执行dir命令（Windows）或ls命令（Unix/Linux/macOS）
-    注意：如果可以在终端完成的任务，可以使用这个方法，请注意，默认打开终端的位置不一定是在桌面，请你通过终端的提示判断终端所在的位置
-    我们默认用户使用的是windows系统，请自行判断终端的位置和需要使用的命令
+    注意：终端默认指向的目录一般是软件所处目录，不一定是桌面，请你进入终端后自己判断所处位置
+11. press_hotkey(x=比例x, y=比例y, hotkey="快捷键组合") - 在指定位置点击后模拟键盘快捷键
+    - 先在指定坐标处点击获取焦点，然后执行快捷键操作
+    - hotkey参数为快捷键组合，例如 "ctrl+c", "ctrl+v", "ctrl+a", "alt+f4" 等
+    例如：press_hotkey(x=0.5, y=0.5, hotkey="ctrl+c") 表示在屏幕中心点击并执行复制操作
+    例如：press_hotkey(x=0.3, y=0.4, hotkey="alt+f4") 表示在坐标(0.3,0.4)处点击并执行关闭窗口操作
 
 请在每一步操作后给出简要说明，然后使用工具调用格式指定下一步操作。
 如果你认为已经完成任务了，或者你需要用户提供更多信息，或者需要用户帮助你（比如有些输入需要用户输入，或者需要用户帮忙操作），你则不需要调用工具了，这样才可以获取到用户的输入
@@ -532,6 +573,7 @@ class VLMAgent:
 请你注意，你是运行在终端中，所以无论如何，请不要关闭你存在对话的终端，你所在的终端会保持打开，请不要关闭它。一般的，你的终端上会存在历史聊天记录，或者= VLM 电脑操作工具 =字样
 如果你在操作鼠标的时候，发现并没有实现预计的效果，可能是因为鼠标操作的坐标出现问题或者系统正在运行，若是鼠标操作的坐标出现问题，请你略微调整坐标值。如果是软件正在运行，请等待软件启动结束。
 如果你认为用户的指令需要使用工具才能完成，请在任务的开始时，先计划好自己的操作步骤。
+如果一项任务可以只使用终端即可完成，请优先选择终端
 
 
 
