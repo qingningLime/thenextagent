@@ -671,17 +671,26 @@ def main():
     """
     # 获取API密钥
     print("=== VLM 电脑操作工具 ===")
-    api_key = input("请输入您的API密钥: ").strip()
+    print("欢迎使用qwen3VL电脑操作工具")
+    print("您需要一个阿里云API密钥才能使用此工具")
+    print("获取地址: https://www.aliyun.com/")
+    api_key = input("请输入您的阿里云API密钥: ").strip()
     
     if not api_key or api_key == "sk-your-api-key":
-        print("错误: 请输入有效的API密钥")
+        print("错误: 请输入有效的阿里云API密钥")
+        print("请访问阿里云控制台获取API密钥")
         return
     
     # 初始化代理
     agent = VLMAgent(api_key)
     
-    print("输入您的任务请求，输入'退出'结束程序")
-    print("-" * 40)
+    print("\n系统已就绪，您可以输入各种任务请求")
+    print("示例任务:")
+    print("  - 打开记事本并输入'Hello World'")
+    print("  - 在浏览器中搜索'人工智能'")
+    print("  - 创建一个名为'test.txt'的文件")
+    print("输入'退出'、'exit'或'quit'结束程序")
+    print("-" * 50)
     
     while True:
         # 获取用户输入
